@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Tic-Tac-Toe — Single File</title>
+<style>
+  :root{--bg:#0f1724;--card:#0b1220;--accent:#60a5fa;--muted:#94a3b8}
+  *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg),#071126);color:#e6eef8}
+  .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px}
+  .card{background:linear-gradient(180deg,#07102870, #07203b80);padding:20px;border-radius:12px;box-shadow:0 8px 30px rgba(2,6,23,0.6);width:360px}
+  h1{margin:0 0 12px;font-size:20px;letter-spacing:0.2px}
+  .status{color:var(--muted);margin-bottom:10px;font-size:14px}
+  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .cell{aspect-ratio:1/1;background:linear-gradient(180deg,#081827,#062033);display:flex;align-items:center;justify-content:center;font-size:48px;border-radius:8px;cursor:pointer;user-select:none;transition:transform .08s ease, background .12s}
+  .cell:active{transform:scale(.98)}
+  .cell.x{color:#ffd166}
+  .cell.o{color:#80ffdb}
+  .controls{display:flex;justify-content:space-between;margin-top:14px;align-items:center}
+  button{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 12px;border-radius:8px;color:var(--accent);cursor:pointer}
+  .small{font-size:13px;color:var(--muted)}
+  footer{margin-top:12px;font-size:12px;color:#9fb0c7;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>Tic-Tac-Toe</h1>
+    <div class="status" id="status">X starts</div>
+    <div class="board" id="board" aria-label="Tic Tac Toe board"></div>
+    <div class="controls">
+      <div class="small" id="score">X:0 • O:0 • Draws:0</div>
+      <div>
+        <button id="restart">Restart</button>
+      </div>
+    </div>
+    <footer>Click a square to play. First to 3 in a row wins the round.</footer>
+  </div>
+</div>
+
+<script>
+(() => {
+  const boardEl = document.getElementById('board');
+  const statusEl = document.getElementById('status');
+  const restartBtn = document.getElementById('restart');
+  const scoreEl = document.getElementById('score');
+
+  const WIN_COMBOS = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+
+  let board = Array(9).fill(null);
+  let turn = 'X';
+  let running = true;
+  let scores = {X:0,O:0,draw:0};
+
+  function renderBoard(){
+    boardEl.innerHTML = '';
+    board.forEach((cell, i)=>{
+      const div = document.createElement('div');
+      div.className = 'cell' + (cell ? ' ' + cell.toLowerCase() : '');
+      div.dataset.index = i;
+      div.setAttribute('role','button');
+      div.setAttribute('aria-label', 'square ' + (i+1));
+      div.textContent = cell || '';
+      div.addEventListener('click', onCellClick);
+      boardEl.appendChild(div);
+    });
+  }
+
+  function onCellClick(e){
+    const i = +e.currentTarget.dataset.index;
+    if (!running || board[i]) return;
+    board[i] = turn;
+    checkGame();
+    turn = turn === 'X' ? 'O' : 'X';
+    updateStatus();
+    renderBoard();
+  }
+
+  function checkGame(){
+    for (const combo of WIN_COMBOS){
+      const [a,b,c] = combo;
+      if (board[a] && board[a] === board[b] && board[b] === board[c]){
+        // win
+        scores[board[a]]++;
+        running = false;
+        statusEl.textContent = board[a] + ' wins! 🎉';
+        updateScoreText();
+        highlightWin(combo);
+        return;
+      }
+    }
+    if (board.every(Boolean)){
+      scores.draw++;
+      running = false;
+      statusEl.textContent = "It's a draw.";
+      updateScoreText();
+    }
+  }
+
+  function highlightWin(combo){
+    combo.forEach(i=>{
+      const el = boardEl.querySelector(`[data-index="${i}"]`);
+      if (el) el.style.boxShadow = 'inset 0 0 0 3px rgba(144,238,144,0.08)';
+    });
+  }
+
+  function updateStatus(){
+    if (!running) return;
+    statusEl.textContent = turn + "'s turn";
+  }
+
+  function updateScoreText(){
+    scoreEl.textContent = `X:${scores.X} • O:${scores.O} • Draws:${scores.draw}`;
+  }
+
+  restartBtn.addEventListener('click', ()=>{
+    board = Array(9).fill(null);
+    running = true;
+    turn = 'X';
+    Array.from(boardEl.children || []).forEach(c => { if (c) c.style.boxShadow = ''; });
+    statusEl.textContent = 'X starts';
+    renderBoard();
+  });
+
+  // initial render
+  renderBoard();
+})();
+</script>
+</body>
+</html>
